@@ -1,25 +1,21 @@
-/* ==========================================================
-   Room Layout Designer — base styles
-   ========================================================== */
-
-/* ----- Design tokens ----- */
+/* design tokens */
 :root {
   --bg: #f5f3ef;
   --surface: #ffffff;
   --border: #e2ded6;
   --text: #2b2b2b;
   --text-muted: #8a857c;
-  --accent: #b5654a;        /* terracotta */
+  --accent: #b5654a;
   --accent-hover: #9c5440;
   --floor: #faf8f4;
   --grid-line: #ebe6dc;
   --wall: #4a4540;
 
   --radius: 8px;
-  --ft: 40px;               /* 1 foot = 40px; keep in sync with app.js */
+  --ft: 40px;
 }
 
-/* ----- Reset ----- */
+/* reset */
 *,
 *::before,
 *::after {
@@ -37,7 +33,7 @@ body {
   flex-direction: column;
 }
 
-/* ----- Header ----- */
+/* header */
 .app-header {
   display: flex;
   align-items: center;
@@ -68,7 +64,7 @@ body {
   font-weight: 650;
 }
 
-/* ----- Room size form ----- */
+/* room size form */
 .room-controls {
   display: flex;
   align-items: flex-end;
@@ -138,7 +134,7 @@ body {
   border-color: #b3261e;
 }
 
-/* ----- Buttons ----- */
+/* buttons */
 .btn {
   padding: 8px 14px;
   border: none;
@@ -190,7 +186,7 @@ body {
   cursor: default;
 }
 
-/* ----- Main layout ----- */
+/* main layout */
 .app-layout {
   flex: 1;
   display: flex;
@@ -198,7 +194,7 @@ body {
   padding: 16px;
 }
 
-/* ----- Furniture panel ----- */
+/* furniture panel */
 .panel {
   width: 260px;
   flex-shrink: 0;
@@ -206,7 +202,7 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
-  max-height: calc(100vh - 140px); /* scroll the list, not the page */
+  max-height: calc(100vh - 140px);
   overflow-y: auto;
 }
 
@@ -248,7 +244,6 @@ body {
   gap: 12px;
 }
 
-/* Fixed box so names line up no matter the swatch shape */
 .swatch-box {
   width: 36px;
   height: 36px;
@@ -262,8 +257,6 @@ body {
   border-radius: 3px;
   transition: width 0.15s, height 0.15s;
 }
-
-/* Swatch color comes from the catalog (set inline by app.js) */
 
 .furniture-info {
   display: flex;
@@ -280,7 +273,7 @@ body {
   color: var(--text-muted);
 }
 
-/* ----- Size dropdown ----- */
+/* size dropdown */
 .size-select {
   width: 100%;
   padding: 6px 8px;
@@ -341,7 +334,7 @@ body {
   font-weight: 400;
 }
 
-/* ----- Workspace ----- */
+/* workspace */
 .workspace {
   flex: 1;
   display: flex;
@@ -393,7 +386,6 @@ body {
   overflow: auto;
 }
 
-/* The room itself: grid lines every 1 ft */
 .room {
   position: relative;
   background-color: var(--floor);
@@ -401,11 +393,11 @@ body {
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: var(--ft) var(--ft);
-  outline: 6px solid var(--wall);   /* walls */
+  outline: 6px solid var(--wall);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
 }
 
-/* ----- Furniture placed in the room ----- */
+/* furniture placed in the room */
 .piece {
   position: absolute;
   z-index: 1;
@@ -424,14 +416,13 @@ body {
   color: #2b2b2b;
   cursor: grab;
   user-select: none;
-  touch-action: none; /* let fingers drag pieces instead of scrolling */
+  touch-action: none;
 }
 
 .piece:hover {
   border-color: rgba(0, 0, 0, 0.5);
 }
 
-/* The piece being dragged floats above everything */
 .piece.dragging {
   z-index: 10;
   cursor: grabbing;
@@ -439,7 +430,6 @@ body {
   outline: 2px solid var(--accent);
 }
 
-/* Rugs and other floor items go under the furniture */
 .piece-floor {
   z-index: 0;
   opacity: 0.8;
@@ -468,7 +458,34 @@ body {
   display: none;
 }
 
-/* ----- Footer ----- */
+/* dragging from the panel */
+.drag-handle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 100;
+  opacity: 0.75;
+  pointer-events: none;
+  cursor: grabbing;
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+body.is-dragging,
+body.is-dragging * {
+  cursor: grabbing !important;
+}
+
+.room.drop-target {
+  outline-color: var(--accent);
+}
+
+/* footer */
 .app-footer {
   padding: 12px 24px;
   text-align: center;
@@ -485,7 +502,7 @@ body {
   text-decoration: underline;
 }
 
-/* ----- Small screens ----- */
+/* small screens */
 @media (max-width: 800px) {
   .app-layout {
     flex-direction: column;

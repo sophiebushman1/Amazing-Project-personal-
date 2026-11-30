@@ -1,8 +1,5 @@
-// Furniture catalog
-// Every size is in FEET. "width" runs left-to-right, "length" runs top-to-bottom
-// when the piece is first placed in the room. Heights are ignored (this is 2D).
-// The first size in each "sizes" list is the default.
-// layer: "floor" pieces (like rugs) are drawn underneath everything else.
+// sizes in feet, first size is the default
+// layer "floor" draws under other furniture (rugs)
 
 const FURNITURE_CATALOG = [
   {

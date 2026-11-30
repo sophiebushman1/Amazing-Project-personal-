@@ -7,14 +7,11 @@
   <link rel="stylesheet" href="src/styles.css" />
 </head>
 <body>
-  <!-- ===== Header ===== -->
   <header class="app-header">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
       <h1>Room Layout Designer</h1>
     </div>
-
-    <!-- Room size controls (wired up with JavaScript in a later feature) -->
     <form class="room-controls" id="room-form" novalidate>
       <label>
         Room width
@@ -36,16 +33,11 @@
   </header>
 
   <main class="app-layout">
-    <!-- ===== Furniture palette ===== -->
     <aside class="panel" id="furniture-panel">
       <h2>Furniture</h2>
-      <p class="panel-hint">Pick a size in feet, click Add, then drag pieces around the room.</p>
-
-      <!-- Filled in by app.js from the catalog in furniture.js -->
+      <p class="panel-hint">Pick a size in feet, then click Add or drag a piece into the room.</p>
       <ul class="furniture-list" id="furniture-list"></ul>
     </aside>
-
-    <!-- ===== Room workspace ===== -->
     <section class="workspace">
       <div class="workspace-bar">
         <div class="bar-group">
@@ -60,13 +52,10 @@
       </div>
 
       <div class="room-stage">
-        <!-- Size is set by app.js from the room's width/length in feet -->
         <div class="room" id="room"></div>
       </div>
     </section>
   </main>
-
-  <!-- ===== Footer ===== -->
   <footer class="app-footer">
     Built by Sophia Taylor ·
     <a href="https://www.linkedin.com/in/sophia-taylor-a0823736b/" target="_blank" rel="noopener">LinkedIn</a> ·

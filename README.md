@@ -1,81 +1,46 @@
-# Amazing Project — 2D Room Layout & Interior Design Simulator
+# Room Layout Designer
 
-> A browser-based tool for designing room layouts. Draw a room, drag furniture into it, and size each piece in feet to see what actually fits before you buy or move anything.
+A 2D room planner. Set your room size in feet, pick furniture sizes, and drag pieces around to see what fits before moving anything.
 
-**Project type:** Personal
+Personal project for my Amazing Project assignment.
 
----
+## Demo
 
-## 🎥 Demo Video
+<!-- TODO: replace VIDEO_ID once the video is up -->
+[![Demo video](https://img.youtube.com/vi/VIDEO_ID/0.jpg)](https://www.youtube.com/watch?v=VIDEO_ID)
 
-<!-- TODO: Record a 1–3 minute video explaining why this project is interesting and demoing the features.
-     Upload it to YouTube (unlisted is fine) and replace VIDEO_ID below. -->
+## Why I made this
 
-[![Watch the demo](https://img.youtube.com/vi/VIDEO_ID/0.jpg)](https://www.youtube.com/watch?v=VIDEO_ID)
+<!-- TODO: write this in your own words -->
+I'm always guessing whether furniture will fit before I buy it or move it. This lets me plan a room to scale first.
 
----
+## Features
 
-## 💡 Why This Project?
+- Room size in feet, drawn to scale (1 square = 1 ft)
+- Furniture with preset sizes or a custom width and length
+- Add pieces with a button or drag them in from the side panel
+- Drag pieces around the room, snapping to half feet and staying inside the walls
 
-<!-- TODO: In your own words: why you wanted this, and what problem it solves for you. -->
+Still to come: editing/rotating pieces, overlap warnings, multiple rooms, saving layouts.
 
-Furniture shopping and rearranging rooms involve a lot of guessing. Will that 7-foot couch fit along the wall? Is there still room to walk past the bed? This project lets you plan a room to scale in 2D before you move anything.
-
----
-
-## ✨ Features
-
-### Planned
-- [x] Create a room with a custom width and length (in feet)
-- [ ] Save multiple room layouts
-- [x] Furniture palette with categories (couch, bed, table, chair, rug, dresser, etc.)
-- [x] Furniture dropdowns to set **width and length in feet** (e.g., Couch → 7 ft × 3 ft)
-- [ ] Drag-and-drop furniture into the room
-- [x] Move furniture inside the room (rotate coming soon)
-- [x] Everything drawn to scale with a grid (1 square = 1 ft)
-- [ ] Delete / duplicate furniture
-- [ ] Save and load layouts (local storage)
-
-### Completed
-- [x] Project setup: folder structure, README, time log
-
-> Height is intentionally ignored. This is a top-down 2D planner.
-
----
-
-## 🛠️ Tech Stack
-
-- HTML, CSS, and vanilla JavaScript
-- [Vite](https://vitejs.dev/) for the local dev server
-- *(May add a framework later and log the change here)*
-
----
-
-## 🚀 Running Locally
+## Running it
 
 ```bash
 git clone https://github.com/sophiebushman1/Amazing-Project-personal-.git
 cd Amazing-Project-personal-
 npm install
 npm run dev
-# opens http://localhost:5173 and reloads when you save a file
 ```
 
----
+Built with HTML, CSS and plain JavaScript, using Vite for the dev server.
 
-## ⏱️ Time Log
+## Time
 
-Every feature commit includes the time spent on it. See **[TIME_LOG.md](./TIME_LOG.md)** for the running total.
+See [TIME_LOG.md](./TIME_LOG.md). Total so far: 9 hours.
 
-**Total so far:** 5 hours (goal: 20+ hours)
+## About me
 
----
+Sophia Taylor  
+[LinkedIn](https://www.linkedin.com/in/sophia-taylor-a0823736b/) · [GitHub](https://github.com/sophiebushman1)
 
-## 👩‍💻 About Me
-
-Built by **Sophia Taylor**
-
-- LinkedIn: [linkedin.com/in/sophia-taylor-a0823736b](https://www.linkedin.com/in/sophia-taylor-a0823736b/)
-- GitHub: [@sophiebushman1](https://github.com/sophiebushman1)
-
-Built with help from [Claude](https://claude.ai).
+Built with help from Claude.
