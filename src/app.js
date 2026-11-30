@@ -39,6 +39,10 @@ const roomLabel = document.getElementById("room-label");
 const furnitureList = document.getElementById("furniture-list");
 const pieceCount = document.getElementById("piece-count");
 const clearRoomButton = document.getElementById("clear-room");
+const dragReadout = document.getElementById("drag-readout");
+
+// Info about the piece currently being dragged (null when nothing is).
+let drag = null;
 
 // Converts feet to on-screen pixels.
 function feetToPixels(feet) {
@@ -161,6 +165,77 @@ function renderPieces() {
   const count = placedPieces.length;
   pieceCount.textContent = count + (count === 1 ? " piece" : " pieces");
   clearRoomButton.disabled = count === 0;
+}
+
+// ----- Dragging pieces inside the room -----
+
+// Converts a mouse/finger position on screen to feet from the room's top-left corner.
+function pointerToFeet(event) {
+  const rect = roomEl.getBoundingClientRect();
+  return {
+    x: (event.clientX - rect.left) / PIXELS_PER_FOOT,
+    y: (event.clientY - rect.top) / PIXELS_PER_FOOT,
+  };
+}
+
+// Shows how far the dragged piece is from the left and top walls.
+function updateDragReadout(piece) {
+  dragReadout.textContent =
+    piece.name + ": " + formatFeet(piece.x) + " ft from left, " +
+    formatFeet(piece.y) + " ft from top";
+}
+
+// Mouse/finger goes down on a piece: start dragging it.
+function handlePointerDown(event) {
+  const el = event.target.closest(".piece");
+  if (!el || event.button !== 0) {
+    return;
+  }
+
+  const piece = placedPieces.find(function (p) {
+    return p.id === Number(el.dataset.id);
+  });
+  const pointer = pointerToFeet(event);
+
+  drag = {
+    piece: piece,
+    el: el,
+    // Where inside the piece it was grabbed, so it doesn't jump to the cursor.
+    grabX: pointer.x - piece.x,
+    grabY: pointer.y - piece.y,
+  };
+
+  el.classList.add("dragging");
+  el.setPointerCapture(event.pointerId);
+  updateDragReadout(piece);
+  event.preventDefault(); // don't select text while dragging
+}
+
+// Mouse/finger moves: move the piece, snapped to the half-foot grid and kept inside the walls.
+function handlePointerMove(event) {
+  if (!drag) {
+    return;
+  }
+
+  const pointer = pointerToFeet(event);
+  const piece = drag.piece;
+  piece.x = snap(pointer.x - drag.grabX);
+  piece.y = snap(pointer.y - drag.grabY);
+  keepInsideRoom(piece);
+
+  drag.el.style.left = feetToPixels(piece.x) + "px";
+  drag.el.style.top = feetToPixels(piece.y) + "px";
+  updateDragReadout(piece);
+}
+
+// Mouse/finger lets go: stop dragging.
+function handlePointerUp() {
+  if (!drag) {
+    return;
+  }
+  drag.el.classList.remove("dragging");
+  drag = null;
+  dragReadout.textContent = "";
 }
 
 // Removes every piece from the room.
@@ -340,6 +415,10 @@ function renderFurnitureList() {
 
 roomForm.addEventListener("submit", handleRoomSubmit);
 clearRoomButton.addEventListener("click", clearRoom);
+roomEl.addEventListener("pointerdown", handlePointerDown);
+roomEl.addEventListener("pointermove", handlePointerMove);
+roomEl.addEventListener("pointerup", handlePointerUp);
+roomEl.addEventListener("pointercancel", handlePointerUp);
 
 // Draw the starting page.
 renderRoom();

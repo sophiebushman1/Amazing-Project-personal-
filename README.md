@@ -31,8 +31,8 @@ Furniture shopping and rearranging rooms involve a lot of guessing. Will that 7-
 - [x] Furniture palette with categories (couch, bed, table, chair, rug, dresser, etc.)
 - [x] Furniture dropdowns to set **width and length in feet** (e.g., Couch → 7 ft × 3 ft)
 - [ ] Drag-and-drop furniture into the room
-- [ ] Move and rotate furniture inside the room
-- [ ] Everything drawn to scale with a grid (1 square = 1 ft)
+- [x] Move furniture inside the room (rotate coming soon)
+- [x] Everything drawn to scale with a grid (1 square = 1 ft)
 - [ ] Delete / duplicate furniture
 - [ ] Save and load layouts (local storage)
 

@@ -373,6 +373,12 @@ body {
   color: var(--text-muted);
 }
 
+.drag-readout {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+
 .scale-note {
   font-weight: 400;
   color: var(--text-muted);
@@ -416,6 +422,21 @@ body {
   text-align: center;
   line-height: 1.1;
   color: #2b2b2b;
+  cursor: grab;
+  user-select: none;
+  touch-action: none; /* let fingers drag pieces instead of scrolling */
+}
+
+.piece:hover {
+  border-color: rgba(0, 0, 0, 0.5);
+}
+
+/* The piece being dragged floats above everything */
+.piece.dragging {
+  z-index: 10;
+  cursor: grabbing;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  outline: 2px solid var(--accent);
 }
 
 /* Rugs and other floor items go under the furniture */
