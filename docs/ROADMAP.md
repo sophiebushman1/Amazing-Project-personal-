@@ -12,7 +12,7 @@ Rough plan to finish around 20 hours.
 | 6  | Drag from the panel into the room | 1.5 h | yes |
 | 7  | Select a piece to resize, rotate, duplicate, delete | 2 h | yes |
 | 8  | Overlapping pieces turn red | 1.5 h | yes |
-| 9  | Multiple rooms | 1.5 h | |
+| 9  | Multiple rooms | 1.5 h | yes |
 | 10 | Save and load layouts | 1.5 h | |
 | 11 | Keyboard nudging + cleanup | 1 h | |
 | 12 | Put it on GitHub Pages | 0.5 h | |

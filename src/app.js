@@ -6,18 +6,18 @@ const MIN_PIECE_FEET = 0.5;
 const MAX_PIECE_FEET = 30;
 const CUSTOM = "custom";
 
-const room = {
-  widthFt: 12,
-  lengthFt: 14,
-};
+// each room keeps its own size and furniture
+const rooms = [];
+let nextRoomId = 1;
+let room = null;
 
 const selectedSizes = {};
 FURNITURE_CATALOG.forEach(function (item) {
   selectedSizes[item.type] = { width: item.sizes[0].width, length: item.sizes[0].length };
 });
 
-// x, y are the top-left corner in feet
-const placedPieces = [];
+// pieces in the current room. x, y are the top-left corner in feet
+let placedPieces = [];
 let nextPieceId = 1;
 let selectedId = null;
 
@@ -29,6 +29,7 @@ const lengthInput = document.getElementById("room-length");
 const roomError = document.getElementById("room-error");
 const roomEl = document.getElementById("room");
 const roomLabel = document.getElementById("room-label");
+const roomTabs = document.getElementById("room-tabs");
 const selectionBar = document.getElementById("selection-bar");
 const selectionName = document.getElementById("selection-name");
 const selWidth = document.getElementById("sel-width");
@@ -58,7 +59,7 @@ function formatSize(width, length) {
 function renderRoom() {
   roomEl.style.width = feetToPixels(room.widthFt) + "px";
   roomEl.style.height = feetToPixels(room.lengthFt) + "px";
-  roomLabel.textContent = "Room: " + formatSize(room.widthFt, room.lengthFt);
+  roomLabel.textContent = room.name + ": " + formatSize(room.widthFt, room.lengthFt);
 }
 
 function clamp(value, min, max) {
@@ -595,6 +596,141 @@ function renderFurnitureList() {
   });
 }
 
+function createRoom(name) {
+  const newRoom = {
+    id: nextRoomId++,
+    name: name,
+    widthFt: 12,
+    lengthFt: 14,
+    pieces: [],
+  };
+  rooms.push(newRoom);
+  return newRoom;
+}
+
+function switchRoom(id) {
+  room = rooms.find(function (r) {
+    return r.id === id;
+  });
+  placedPieces = room.pieces;
+  selectedId = null;
+  widthInput.value = room.widthFt;
+  lengthInput.value = room.lengthFt;
+  widthInput.parentElement.classList.remove("invalid");
+  lengthInput.parentElement.classList.remove("invalid");
+  roomError.textContent = "";
+  renderRoom();
+  renderPieces();
+  renderSelectionBar();
+  renderTabs();
+}
+
+function addRoom() {
+  const newRoom = createRoom("Room " + (rooms.length + 1));
+  switchRoom(newRoom.id);
+}
+
+function deleteRoom(id) {
+  if (rooms.length === 1) {
+    return;
+  }
+  const index = rooms.findIndex(function (r) {
+    return r.id === id;
+  });
+  const target = rooms[index];
+  if (target.pieces.length > 0 && !confirm("Delete " + target.name + " and its furniture?")) {
+    return;
+  }
+  rooms.splice(index, 1);
+  if (target === room) {
+    switchRoom(rooms[Math.max(0, index - 1)].id);
+  } else {
+    renderTabs();
+  }
+}
+
+// double-click a tab to rename it
+function startRename(tab, target) {
+  const input = document.createElement("input");
+  input.className = "tab-rename";
+  input.value = target.name;
+  input.maxLength = 30;
+  tab.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let done = false;
+  function finish(save) {
+    if (done) {
+      return;
+    }
+    done = true;
+    const name = input.value.trim();
+    if (save && name) {
+      target.name = name;
+    }
+    renderTabs();
+    renderRoom();
+  }
+  input.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      finish(true);
+    } else if (event.key === "Escape") {
+      finish(false);
+    }
+  });
+  input.addEventListener("blur", function () {
+    finish(true);
+  });
+}
+
+function renderTabs() {
+  roomTabs.innerHTML = "";
+
+  rooms.forEach(function (r) {
+    const tab = document.createElement("div");
+    tab.className = "room-tab";
+    if (r === room) {
+      tab.classList.add("active");
+    }
+    tab.title = "Double-click to rename";
+
+    const label = document.createElement("span");
+    label.textContent = r.name;
+    tab.appendChild(label);
+
+    if (rooms.length > 1) {
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "tab-close";
+      close.textContent = "×";
+      close.setAttribute("aria-label", "Delete " + r.name);
+      close.addEventListener("click", function (event) {
+        event.stopPropagation();
+        deleteRoom(r.id);
+      });
+      tab.appendChild(close);
+    }
+
+    tab.addEventListener("click", function () {
+      if (r !== room) {
+        switchRoom(r.id);
+      }
+    });
+    tab.addEventListener("dblclick", function () {
+      startRename(tab, r);
+    });
+    roomTabs.appendChild(tab);
+  });
+
+  const addButton = document.createElement("button");
+  addButton.type = "button";
+  addButton.className = "room-tab-add";
+  addButton.textContent = "+ New room";
+  addButton.addEventListener("click", addRoom);
+  roomTabs.appendChild(addButton);
+}
+
 roomForm.addEventListener("submit", handleRoomSubmit);
 clearRoomButton.addEventListener("click", clearRoom);
 selWidth.addEventListener("input", handleSelectedResize);
@@ -611,6 +747,5 @@ document.addEventListener("pointermove", handlePanelDragMove);
 document.addEventListener("pointerup", handlePanelDragEnd);
 document.addEventListener("pointercancel", handlePanelDragEnd);
 
-renderRoom();
 renderFurnitureList();
-renderPieces();
+switchRoom(createRoom("Living Room").id);
