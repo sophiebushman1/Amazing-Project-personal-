@@ -485,6 +485,49 @@ body.is-dragging * {
   outline-color: var(--accent);
 }
 
+/* selected piece */
+.piece.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  z-index: 5;
+}
+
+.piece-floor.selected {
+  z-index: 0;
+}
+
+.selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--floor);
+}
+
+.selection-bar[hidden] {
+  display: none;
+}
+
+.selection-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-right: 4px;
+}
+
+.selection-bar .custom-field {
+  flex: 0 0 auto;
+}
+
+.selection-bar .custom-field input {
+  width: 64px;
+}
+
+.btn-danger:hover:not(:disabled) {
+  color: #b3261e;
+  border-color: #b3261e;
+}
+
 /* footer */
 .app-footer {
   padding: 12px 24px;

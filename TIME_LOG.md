@@ -8,5 +8,6 @@
 | 2026-11-15 | `c5e5bd8` | size dropdowns + custom sizes                | 2 h    | 5 h    |
 | 2026-11-26 | `8afe7e6` | add button puts furniture in the room        | 1.5 h  | 6.5 h  |
 | 2026-11-28 | `202081c` | drag furniture around the room               | 2.5 h  | 9 h    |
+| 2026-11-29 | `41ba1b9` | drag from panel into room + cleanup          | 1.5 h  | 10.5 h |
 
-**Total:** 9 hours (goal: 20)
+**Total:** 10.5 hours (goal: 20)

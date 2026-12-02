@@ -19,6 +19,7 @@ FURNITURE_CATALOG.forEach(function (item) {
 // x, y are the top-left corner in feet
 const placedPieces = [];
 let nextPieceId = 1;
+let selectedId = null;
 
 const SNAP_FEET = 0.5;
 
@@ -28,6 +29,10 @@ const lengthInput = document.getElementById("room-length");
 const roomError = document.getElementById("room-error");
 const roomEl = document.getElementById("room");
 const roomLabel = document.getElementById("room-label");
+const selectionBar = document.getElementById("selection-bar");
+const selectionName = document.getElementById("selection-name");
+const selWidth = document.getElementById("sel-width");
+const selLength = document.getElementById("sel-length");
 const furnitureList = document.getElementById("furniture-list");
 const pieceCount = document.getElementById("piece-count");
 const clearRoomButton = document.getElementById("clear-room");
@@ -107,7 +112,7 @@ function addPiece(type, dropCenter) {
   }
 
   placedPieces.push(piece);
-  renderPieces();
+  selectPiece(piece.id);
 }
 
 function renderPieces() {
@@ -120,6 +125,9 @@ function renderPieces() {
     el.className = "piece";
     if (piece.layer === "floor") {
       el.classList.add("piece-floor");
+    }
+    if (piece.id === selectedId) {
+      el.classList.add("selected");
     }
     el.dataset.id = piece.id;
     el.style.left = feetToPixels(piece.x) + "px";
@@ -165,15 +173,124 @@ function updateDragReadout(piece) {
     formatFeet(piece.y) + " ft from top";
 }
 
+function getSelected() {
+  return placedPieces.find(function (p) {
+    return p.id === selectedId;
+  });
+}
+
+function selectPiece(id) {
+  selectedId = id;
+  renderPieces();
+  renderSelectionBar();
+}
+
+function renderSelectionBar() {
+  const piece = getSelected();
+  selectionBar.hidden = !piece;
+  if (!piece) {
+    return;
+  }
+  selectionName.textContent = piece.name;
+  selWidth.value = piece.width;
+  selLength.value = piece.length;
+  selWidth.classList.remove("invalid");
+  selLength.classList.remove("invalid");
+}
+
+function handleSelectedResize() {
+  const piece = getSelected();
+  const width = readPieceFeet(selWidth);
+  const length = readPieceFeet(selLength);
+  if (!piece || width === null || length === null) {
+    return;
+  }
+  piece.width = width;
+  piece.length = length;
+  keepInsideRoom(piece);
+  renderPieces();
+}
+
+// turn 90° around its center
+function rotateSelected() {
+  const piece = getSelected();
+  if (!piece) {
+    return;
+  }
+  const centerX = piece.x + piece.width / 2;
+  const centerY = piece.y + piece.length / 2;
+  const oldWidth = piece.width;
+  piece.width = piece.length;
+  piece.length = oldWidth;
+  piece.x = snap(centerX - piece.width / 2);
+  piece.y = snap(centerY - piece.length / 2);
+  keepInsideRoom(piece);
+  renderPieces();
+  renderSelectionBar();
+}
+
+function duplicateSelected() {
+  const piece = getSelected();
+  if (!piece) {
+    return;
+  }
+  const copy = Object.assign({}, piece, {
+    id: nextPieceId++,
+    x: piece.x + 1,
+    y: piece.y + 1,
+  });
+  keepInsideRoom(copy);
+  placedPieces.push(copy);
+  selectPiece(copy.id);
+}
+
+function deleteSelected() {
+  const index = placedPieces.findIndex(function (p) {
+    return p.id === selectedId;
+  });
+  if (index === -1) {
+    return;
+  }
+  placedPieces.splice(index, 1);
+  selectPiece(null);
+}
+
+function handleKeyDown(event) {
+  const typing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName);
+  if (typing || selectedId === null) {
+    return;
+  }
+  if (event.key === "Delete" || event.key === "Backspace") {
+    event.preventDefault();
+    deleteSelected();
+  } else if (event.key === "Escape") {
+    selectPiece(null);
+  } else if (event.key === "r" || event.key === "R") {
+    rotateSelected();
+  }
+}
+
 function handlePointerDown(event) {
+  if (event.button !== 0) {
+    return;
+  }
   const el = event.target.closest(".piece");
-  if (!el || event.button !== 0) {
+  if (!el) {
+    selectPiece(null);
     return;
   }
 
   const piece = placedPieces.find(function (p) {
     return p.id === Number(el.dataset.id);
   });
+  if (piece.id !== selectedId) {
+    selectedId = piece.id;
+    renderSelectionBar();
+    roomEl.querySelectorAll(".piece.selected").forEach(function (other) {
+      other.classList.remove("selected");
+    });
+    el.classList.add("selected");
+  }
   const pointer = pointerToFeet(event);
 
   drag = {
@@ -272,7 +389,7 @@ function handlePanelDragEnd(event) {
 
 function clearRoom() {
   placedPieces.length = 0;
-  renderPieces();
+  selectPiece(null);
 }
 
 function readFeet(input) {
@@ -443,6 +560,12 @@ function renderFurnitureList() {
 
 roomForm.addEventListener("submit", handleRoomSubmit);
 clearRoomButton.addEventListener("click", clearRoom);
+selWidth.addEventListener("input", handleSelectedResize);
+selLength.addEventListener("input", handleSelectedResize);
+document.getElementById("sel-rotate").addEventListener("click", rotateSelected);
+document.getElementById("sel-duplicate").addEventListener("click", duplicateSelected);
+document.getElementById("sel-delete").addEventListener("click", deleteSelected);
+document.addEventListener("keydown", handleKeyDown);
 roomEl.addEventListener("pointerdown", handlePointerDown);
 roomEl.addEventListener("pointermove", handlePointerMove);
 roomEl.addEventListener("pointerup", handlePointerUp);

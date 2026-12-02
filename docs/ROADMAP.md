@@ -10,7 +10,7 @@ Rough plan to finish around 20 hours.
 | 4  | Add furniture to the room | 1.5 h | yes |
 | 5  | Drag pieces around the room | 2.5 h | yes |
 | 6  | Drag from the panel into the room | 1.5 h | yes |
-| 7  | Select a piece to resize, rotate, duplicate, delete | 2 h | |
+| 7  | Select a piece to resize, rotate, duplicate, delete | 2 h | yes |
 | 8  | Overlapping pieces turn red | 1.5 h | |
 | 9  | Multiple rooms | 1.5 h | |
 | 10 | Save and load layouts | 1.5 h | |
