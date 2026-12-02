@@ -11,5 +11,6 @@
 | 2026-11-29 | `41ba1b9` | drag from panel into room + cleanup          | 1.5 h  | 10.5 h |
 | 2026-11-29 | `030345b` | select pieces to resize/rotate/dup/delete    | 2 h    | 12.5 h |
 | 2026-12-01 | `2c53d49` | overlapping pieces turn red                  | 1.5 h  | 14 h   |
+| 2026-12-01 | `de70c1d` | multiple rooms with tabs                     | 1.5 h  | 15.5 h |
 
-**Total:** 14 hours (goal: 20)
+**Total:** 15.5 hours (goal: 20)

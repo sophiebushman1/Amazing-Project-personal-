@@ -60,6 +60,7 @@ function renderRoom() {
   roomEl.style.width = feetToPixels(room.widthFt) + "px";
   roomEl.style.height = feetToPixels(room.lengthFt) + "px";
   roomLabel.textContent = room.name + ": " + formatSize(room.widthFt, room.lengthFt);
+  saveLayout();
 }
 
 function clamp(value, min, max) {
@@ -194,6 +195,7 @@ function renderPieces() {
   pieceCount.textContent = count + (count === 1 ? " piece" : " pieces");
   clearRoomButton.disabled = count === 0;
   updateOverlaps();
+  saveLayout();
 }
 
 function pointerToFeet(event) {
@@ -368,6 +370,7 @@ function handlePointerUp() {
   drag.el.classList.remove("dragging");
   drag = null;
   dragReadout.textContent = "";
+  saveLayout();
 }
 
 function isOverRoom(event) {
@@ -729,6 +732,76 @@ function renderTabs() {
   addButton.textContent = "+ New room";
   addButton.addEventListener("click", addRoom);
   roomTabs.appendChild(addButton);
+  saveLayout();
+}
+
+function currentLayout() {
+  return { rooms: rooms, currentRoomId: room ? room.id : null };
+}
+
+function saveLayout() {
+  if (room) {
+    saveToBrowser(currentLayout());
+  }
+}
+
+// replaces all rooms with a saved layout
+function applyLayout(layout) {
+  rooms.length = 0;
+  layout.rooms.forEach(function (r) {
+    rooms.push(r);
+  });
+
+  // keep ids unique so new rooms/pieces don't clash with loaded ones
+  let maxPieceId = 0;
+  rooms.forEach(function (r, index) {
+    r.id = index + 1;
+    r.pieces.forEach(function (p) {
+      maxPieceId = Math.max(maxPieceId, p.id);
+    });
+  });
+  rooms.forEach(function (r) {
+    r.pieces.forEach(function (p) {
+      if (!p.id) {
+        p.id = ++maxPieceId;
+      }
+    });
+  });
+  nextRoomId = rooms.length + 1;
+  nextPieceId = maxPieceId + 1;
+
+  const current = Math.min(Math.max(Number(layout.currentRoomIndex) || 0, 0), rooms.length - 1);
+  switchRoom(rooms[current].id);
+}
+
+function exportLayout() {
+  const layout = currentLayout();
+  layout.currentRoomIndex = rooms.indexOf(room);
+  downloadJSON(layout, "room-layout.json");
+}
+
+function importLayout(event) {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) {
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function () {
+    let layout = null;
+    try {
+      layout = cleanLayout(JSON.parse(reader.result));
+    } catch (error) {
+      layout = null;
+    }
+    if (!layout) {
+      alert("That file isn't a room layout.");
+      return;
+    }
+    layout.currentRoomIndex = 0;
+    applyLayout(layout);
+  };
+  reader.readAsText(file);
 }
 
 roomForm.addEventListener("submit", handleRoomSubmit);
@@ -746,6 +819,20 @@ roomEl.addEventListener("pointercancel", handlePointerUp);
 document.addEventListener("pointermove", handlePanelDragMove);
 document.addEventListener("pointerup", handlePanelDragEnd);
 document.addEventListener("pointercancel", handlePanelDragEnd);
+document.getElementById("export-layout").addEventListener("click", exportLayout);
+document.getElementById("import-layout").addEventListener("click", function () {
+  document.getElementById("import-file").click();
+});
+document.getElementById("import-file").addEventListener("change", importLayout);
 
 renderFurnitureList();
-switchRoom(createRoom("Living Room").id);
+
+const saved = loadFromBrowser();
+if (saved) {
+  saved.currentRoomIndex = Math.max(0, saved.rooms.findIndex(function (r) {
+    return r.id === saved.currentRoomId;
+  }));
+  applyLayout(saved);
+} else {
+  switchRoom(createRoom("Living Room").id);
+}

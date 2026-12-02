@@ -23,8 +23,7 @@ I'm always guessing whether furniture will fit before I buy it or move it. This 
 - Click a piece to resize, rotate, duplicate or delete it (Delete key, R to rotate, Esc to deselect)
 - Overlapping pieces turn red so you can see what doesn't fit (rugs are ignored)
 - Multiple rooms as tabs, each with its own size and furniture (double-click a tab to rename it)
-
-Still to come: saving layouts.
+- Saves automatically in your browser, plus Export/Import to a JSON file
 
 ## Running it
 
@@ -39,7 +38,7 @@ Built with HTML, CSS and plain JavaScript, using Vite for the dev server.
 
 ## Time
 
-See [TIME_LOG.md](./TIME_LOG.md). Total so far: 14 hours.
+See [TIME_LOG.md](./TIME_LOG.md). Total so far: 15.5 hours.
 
 ## About me
 
