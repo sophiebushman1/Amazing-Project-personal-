@@ -37,6 +37,7 @@ const furnitureList = document.getElementById("furniture-list");
 const pieceCount = document.getElementById("piece-count");
 const clearRoomButton = document.getElementById("clear-room");
 const dragReadout = document.getElementById("drag-readout");
+const overlapWarning = document.getElementById("overlap-warning");
 
 let drag = null;
 
@@ -115,6 +116,40 @@ function addPiece(type, dropCenter) {
   selectPiece(piece.id);
 }
 
+// touching edges is fine, rugs don't count
+function piecesOverlap(a, b) {
+  if (a.layer === "floor" || b.layer === "floor") {
+    return false;
+  }
+  return (
+    a.x < b.x + b.width &&
+    b.x < a.x + a.width &&
+    a.y < b.y + b.length &&
+    b.y < a.y + a.length
+  );
+}
+
+function findOverlaps() {
+  const ids = new Set();
+  for (let i = 0; i < placedPieces.length; i++) {
+    for (let j = i + 1; j < placedPieces.length; j++) {
+      if (piecesOverlap(placedPieces[i], placedPieces[j])) {
+        ids.add(placedPieces[i].id);
+        ids.add(placedPieces[j].id);
+      }
+    }
+  }
+  return ids;
+}
+
+function updateOverlaps() {
+  const ids = findOverlaps();
+  roomEl.querySelectorAll(".piece").forEach(function (el) {
+    el.classList.toggle("overlap", ids.has(Number(el.dataset.id)));
+  });
+  overlapWarning.textContent = ids.size > 0 ? ids.size + " pieces overlap" : "";
+}
+
 function renderPieces() {
   roomEl.querySelectorAll(".piece").forEach(function (el) {
     el.remove();
@@ -134,7 +169,7 @@ function renderPieces() {
     el.style.top = feetToPixels(piece.y) + "px";
     el.style.width = feetToPixels(piece.width) + "px";
     el.style.height = feetToPixels(piece.length) + "px";
-    el.style.background = piece.color;
+    el.style.backgroundColor = piece.color;
     el.title = piece.name + " — " + formatSize(piece.width, piece.length);
 
     const smallSide = Math.min(feetToPixels(piece.width), feetToPixels(piece.length));
@@ -157,6 +192,7 @@ function renderPieces() {
   const count = placedPieces.length;
   pieceCount.textContent = count + (count === 1 ? " piece" : " pieces");
   clearRoomButton.disabled = count === 0;
+  updateOverlaps();
 }
 
 function pointerToFeet(event) {
@@ -321,6 +357,7 @@ function handlePointerMove(event) {
   drag.el.style.left = feetToPixels(piece.x) + "px";
   drag.el.style.top = feetToPixels(piece.y) + "px";
   updateDragReadout(piece);
+  updateOverlaps();
 }
 
 function handlePointerUp() {
