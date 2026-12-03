@@ -20,7 +20,7 @@ I'm always guessing whether furniture will fit before I buy it or move it. This 
 - Furniture with preset sizes or a custom width and length
 - Add pieces with a button or drag them in from the side panel
 - Drag pieces around the room, snapping to half feet and staying inside the walls
-- Click a piece to resize, rotate, duplicate or delete it (Delete key, R to rotate, Esc to deselect)
+- Click a piece to resize, rotate, duplicate or delete it (arrow keys nudge it, Shift+arrow moves 1 ft, R rotates, Delete removes, Esc deselects)
 - Overlapping pieces turn red so you can see what doesn't fit (rugs are ignored)
 - Multiple rooms as tabs, each with its own size and furniture (double-click a tab to rename it)
 - Saves automatically in your browser, plus Export/Import to a JSON file
@@ -38,7 +38,7 @@ Built with HTML, CSS and plain JavaScript, using Vite for the dev server.
 
 ## Time
 
-See [TIME_LOG.md](./TIME_LOG.md). Total so far: 15.5 hours.
+See [TIME_LOG.md](./TIME_LOG.md). Total so far: 17 hours.
 
 ## About me
 

@@ -12,5 +12,6 @@
 | 2026-11-29 | `030345b` | select pieces to resize/rotate/dup/delete    | 2 h    | 12.5 h |
 | 2026-12-01 | `2c53d49` | overlapping pieces turn red                  | 1.5 h  | 14 h   |
 | 2026-12-01 | `de70c1d` | multiple rooms with tabs                     | 1.5 h  | 15.5 h |
+| 2026-12-02 | `1b43b66` | autosave + export/import                     | 1.5 h  | 17 h   |
 
-**Total:** 15.5 hours (goal: 20)
+**Total:** 17 hours (goal: 20)

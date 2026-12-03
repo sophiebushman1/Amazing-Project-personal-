@@ -194,6 +194,7 @@ function renderPieces() {
   const count = placedPieces.length;
   pieceCount.textContent = count + (count === 1 ? " piece" : " pieces");
   clearRoomButton.disabled = count === 0;
+  roomEl.classList.toggle("empty", count === 0);
   updateOverlaps();
   saveLayout();
 }
@@ -306,7 +307,28 @@ function handleKeyDown(event) {
     selectPiece(null);
   } else if (event.key === "r" || event.key === "R") {
     rotateSelected();
+  } else if (event.key.startsWith("Arrow")) {
+    event.preventDefault();
+    const step = event.shiftKey ? 1 : SNAP_FEET;
+    const moves = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    nudgeSelected(moves[event.key][0], moves[event.key][1]);
   }
+}
+
+function nudgeSelected(dx, dy) {
+  const piece = getSelected();
+  if (!piece) {
+    return;
+  }
+  piece.x += dx;
+  piece.y += dy;
+  keepInsideRoom(piece);
+  renderPieces();
 }
 
 function handlePointerDown(event) {

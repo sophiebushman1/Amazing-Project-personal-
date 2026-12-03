@@ -453,14 +453,29 @@ body {
 .room-stage {
   flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
   padding: 32px;
   overflow: auto;
 }
 
+.room.empty::after {
+  content: "Click Add or drag furniture in";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* margin auto centers it but still lets big rooms scroll fully */
 .room {
   position: relative;
+  margin: auto;
+  flex-shrink: 0;
   background-color: var(--floor);
   background-image:
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
@@ -599,6 +614,13 @@ body.is-dragging * {
   display: none;
 }
 
+.selection-hint {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 .selection-name {
   font-weight: 600;
   font-size: 0.9rem;
@@ -637,11 +659,43 @@ body.is-dragging * {
 
 /* small screens */
 @media (max-width: 800px) {
+  .app-header {
+    padding: 12px 16px;
+  }
+
+  .room-controls {
+    flex-wrap: wrap;
+  }
+
   .app-layout {
     flex-direction: column;
+    padding: 12px;
   }
 
   .panel {
     width: 100%;
+    max-height: 40vh;
+  }
+
+  .workspace {
+    min-height: 60vh;
+  }
+
+  .workspace-bar,
+  .selection-bar,
+  .bar-group {
+    flex-wrap: wrap;
+  }
+
+  .workspace-bar {
+    gap: 8px;
+  }
+
+  .selection-hint {
+    display: none;
+  }
+
+  .room-stage {
+    padding: 16px;
   }
 }
