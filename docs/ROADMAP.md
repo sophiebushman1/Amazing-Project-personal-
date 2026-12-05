@@ -15,7 +15,6 @@ Rough plan to finish around 20 hours.
 | 9  | Multiple rooms | 1.5 h | yes |
 | 10 | Save and load layouts | 1.5 h | yes |
 | 11 | Keyboard nudging + cleanup | 1 h | yes |
-| 12 | Put it on GitHub Pages | 0.5 h | |
-| 13 | Demo video + finish README | 1.5 h | |
+| 12 | Demo video + finish README | 2 h | |
 
-Cut for time: wall measurements, undo/redo, doors and windows, L-shaped rooms, exporting as an image.
+Cut for time: GitHub Pages, wall measurements, undo/redo, doors and windows, L-shaped rooms, exporting as an image.

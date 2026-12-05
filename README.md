@@ -38,7 +38,7 @@ Built with HTML, CSS and plain JavaScript, using Vite for the dev server.
 
 ## Time
 
-See [TIME_LOG.md](./TIME_LOG.md). Total so far: 17 hours.
+See [TIME_LOG.md](./TIME_LOG.md). Total so far: 18 hours.
 
 ## About me
 
