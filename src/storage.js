@@ -30,8 +30,12 @@ function cleanLayout(data) {
           name: String(p.name || "Piece"),
           color: String(p.color || "#cccccc"),
           layer: p.layer === "floor" ? "floor" : "furniture",
+          shape: ["rect", "L", "ellipse"].includes(p.shape) ? p.shape : "rect",
           width: p.width,
           length: p.length,
+          depth: isNumber(p.depth) ? p.depth : 3,
+          rotation: [0, 1, 2, 3].includes(p.rotation) ? p.rotation : 0,
+          flipped: p.flipped === true,
           x: p.x,
           y: p.y,
         };
@@ -39,7 +43,11 @@ function cleanLayout(data) {
     });
   }
 
-  return { rooms: rooms, currentRoomId: data.currentRoomId };
+  return {
+    rooms: rooms,
+    currentRoomId: data.currentRoomId,
+    units: data.units === "in" ? "in" : "ft",
+  };
 }
 
 function saveToBrowser(layout) {
@@ -56,14 +64,4 @@ function loadFromBrowser() {
   } catch (error) {
     return null;
   }
-}
-
-function downloadJSON(data, fileName) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
 }

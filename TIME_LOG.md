@@ -14,5 +14,6 @@
 | 2026-12-01 | `de70c1d` | multiple rooms with tabs                     | 1.5 h  | 15.5 h |
 | 2026-12-02 | `1b43b66` | autosave + export/import                     | 1.5 h  | 17 h   |
 | 2026-12-03 | `398a69c` | arrow key nudging + cleanup/mobile fixes     | 1 h    | 18 h   |
+| 2026-12-04 | (next)    | l couches, round tables, inches, layout      | 2 h    | 20 h   |
 
-**Total:** 18 hours (goal: 20)
+**Total:** 20 hours (goal: 20)

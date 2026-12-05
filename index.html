@@ -7,64 +7,55 @@
   <link rel="stylesheet" href="src/styles.css" />
 </head>
 <body>
+  <svg class="svg-defs" aria-hidden="true">
+    <defs>
+      <pattern id="overlap-stripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="6" height="12" fill="rgba(179, 38, 30, 0.3)" />
+      </pattern>
+    </defs>
+  </svg>
+
   <header class="app-header">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <h1>Room Layout Designer</h1>
-    </div>
-    <form class="room-controls" id="room-form" novalidate>
-      <label>
-        Room width
-        <span class="input-unit">
-          <input type="number" id="room-width" min="4" max="60" step="0.5" value="12" />
-          <span>ft</span>
-        </span>
-      </label>
-      <label>
-        Room length
-        <span class="input-unit">
-          <input type="number" id="room-length" min="4" max="60" step="0.5" value="14" />
-          <span>ft</span>
-        </span>
-      </label>
-      <button type="submit" class="btn btn-primary">Update room</button>
-      <p class="form-error" id="room-error" role="alert"></p>
-    </form>
+    <span class="brand-mark" aria-hidden="true"></span>
+    <h1>Room Layout Designer</h1>
   </header>
 
   <main class="app-layout">
-    <aside class="panel" id="furniture-panel">
+    <aside class="panel">
       <h2>Furniture</h2>
-      <p class="panel-hint">Pick a size in feet, then click Add or drag a piece into the room.</p>
       <ul class="furniture-list" id="furniture-list"></ul>
     </aside>
-    <section class="workspace">
-      <div class="room-tabs" id="room-tabs"></div>
 
-      <div class="workspace-bar">
-        <div class="bar-group">
-          <span id="room-label">Living Room: 12 ft × 14 ft</span>
-          <span class="piece-count" id="piece-count">0 pieces</span>
-          <span class="overlap-warning" id="overlap-warning"></span>
-          <span class="drag-readout" id="drag-readout"></span>
-        </div>
-        <div class="bar-group">
-          <span class="scale-note">1 square = 1 ft</span>
-          <button type="button" class="btn btn-ghost" id="export-layout">Export</button>
-          <button type="button" class="btn btn-ghost" id="import-layout">Import</button>
-          <input type="file" id="import-file" accept=".json,application/json" hidden />
-          <button type="button" class="btn btn-ghost" id="clear-room" disabled>Clear room</button>
-        </div>
+    <section class="workspace">
+      <div class="tabs-bar">
+        <div class="room-tabs" id="room-tabs"></div>
       </div>
 
-      <div class="selection-bar" id="selection-bar" hidden>
-        <span class="selection-name" id="selection-name"></span>
-        <label class="custom-field">W <input type="number" id="sel-width" min="0.5" max="30" step="0.25" /> <span>ft</span></label>
-        <label class="custom-field">L <input type="number" id="sel-length" min="0.5" max="30" step="0.25" /> <span>ft</span></label>
-        <button type="button" class="btn btn-ghost" id="sel-rotate">Rotate</button>
-        <button type="button" class="btn btn-ghost" id="sel-duplicate">Duplicate</button>
-        <button type="button" class="btn btn-ghost btn-danger" id="sel-delete">Delete</button>
-        <span class="selection-hint">Arrows move · R rotate · Del delete</span>
+      <div class="toolbar">
+        <div class="tool-group">
+          <span class="tool-label">Room</span>
+          <label class="custom-field">W <input type="number" id="room-width" /></label>
+          <label class="custom-field">L <input type="number" id="room-length" /></label>
+        </div>
+
+        <div class="tool-group selection" id="selection" hidden>
+          <span class="selection-name" id="sel-name"></span>
+          <label class="custom-field">W <input type="number" id="sel-width" /></label>
+          <label class="custom-field">L <input type="number" id="sel-length" /></label>
+          <label class="custom-field" id="sel-depth-field" title="Seat depth">D <input type="number" id="sel-depth" /></label>
+          <button type="button" class="btn btn-ghost" id="sel-rotate">Rotate</button>
+          <button type="button" class="btn btn-ghost" id="sel-flip">Flip</button>
+          <button type="button" class="btn btn-ghost" id="sel-duplicate">Copy</button>
+          <button type="button" class="btn btn-ghost btn-danger" id="sel-delete">Delete</button>
+        </div>
+
+        <div class="tool-group tool-right">
+          <div class="unit-toggle" role="group" aria-label="Units">
+            <button type="button" data-units="ft">ft</button>
+            <button type="button" data-units="in">in</button>
+          </div>
+          <button type="button" class="btn btn-ghost" id="clear-room" disabled>Clear room</button>
+        </div>
       </div>
 
       <div class="room-stage">
@@ -72,6 +63,7 @@
       </div>
     </section>
   </main>
+
   <footer class="app-footer">
     Built by Sophia Taylor ·
     <a href="https://www.linkedin.com/in/sophia-taylor-a0823736b/" target="_blank" rel="noopener">LinkedIn</a> ·

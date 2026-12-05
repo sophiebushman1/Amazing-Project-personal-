@@ -1,20 +1,23 @@
 // sizes in feet, first size is the default
 // layer "floor" draws under other furniture (rugs)
+// couch: "length" is the chaise side, only used when the chaise is on
 
 const FURNITURE_CATALOG = [
   {
-    type: "couch", name: "Couch", color: "#8fa3b8",
+    type: "couch", name: "Couch", color: "#8fa3b8", couch: true,
     sizes: [
-      { label: "Sofa",       width: 7,   length: 3   },
-      { label: "Loveseat",   width: 5,   length: 3   },
-      { label: "Large sofa", width: 8,   length: 3.5 },
-      { label: "Sectional",  width: 9,   length: 6   },
+      { label: "Sofa",       width: 7, length: 5.5 },
+      { label: "Loveseat",   width: 5, length: 5   },
+      { label: "Large sofa", width: 8, length: 6   },
+      { label: "Sectional",  width: 9, length: 6, chaise: true },
     ],
+    depths: [3, 3.25, 3.5, 4],
   },
   {
-    type: "armchair", name: "Armchair", color: "#a7b8a0",
+    type: "chair", name: "Chair", color: "#a7b8a0",
     sizes: [
-      { label: "Standard", width: 3,   length: 3   },
+      { label: "Armchair", width: 3,   length: 3   },
+      { label: "Dining",   width: 1.5, length: 2   },
       { label: "Accent",   width: 2.5, length: 2.5 },
       { label: "Recliner", width: 3,   length: 3.5 },
     ],
@@ -22,11 +25,11 @@ const FURNITURE_CATALOG = [
   {
     type: "bed", name: "Bed", color: "#c9b6d9",
     sizes: [
-      { label: "Queen",          width: 5,    length: 6.75 },
-      { label: "Twin",           width: 3.25, length: 6.25 },
-      { label: "Full",           width: 4.5,  length: 6.25 },
-      { label: "King",           width: 6.5,  length: 6.75 },
-      { label: "California king", width: 6,   length: 7    },
+      { label: "Queen",           width: 5,    length: 6.75 },
+      { label: "Twin",            width: 3.25, length: 6.25 },
+      { label: "Full",            width: 4.5,  length: 6.25 },
+      { label: "King",            width: 6.5,  length: 6.75 },
+      { label: "California king", width: 6,    length: 7    },
     ],
   },
   {
@@ -45,27 +48,12 @@ const FURNITURE_CATALOG = [
     ],
   },
   {
-    type: "table", name: "Table", color: "#b8946e",
+    type: "table", name: "Table", color: "#b8946e", roundable: true,
     sizes: [
       { label: "4-seat", width: 4,   length: 3   },
       { label: "Bistro", width: 2.5, length: 2.5 },
-      { label: "6-seat", width: 6,   length: 3   },
+      { label: "6-seat", width: 6,   length: 3.5 },
       { label: "8-seat", width: 8,   length: 3.5 },
-    ],
-  },
-  {
-    type: "chair", name: "Chair", color: "#d9a36b",
-    sizes: [
-      { label: "Dining",   width: 1.5, length: 2 },
-      { label: "Standard", width: 2,   length: 2 },
-    ],
-  },
-  {
-    type: "desk", name: "Desk", color: "#a08a6e",
-    sizes: [
-      { label: "Standard", width: 4,   length: 2   },
-      { label: "Compact",  width: 3.5, length: 2   },
-      { label: "Large",    width: 5,   length: 2.5 },
     ],
   },
   {
@@ -74,14 +62,6 @@ const FURNITURE_CATALOG = [
       { label: "Medium", width: 5, length: 1.5 },
       { label: "Small",  width: 4, length: 1.5 },
       { label: "Large",  width: 6, length: 1.5 },
-    ],
-  },
-  {
-    type: "bookshelf", name: "Bookshelf", color: "#8c6f5a",
-    sizes: [
-      { label: "Standard", width: 3, length: 1 },
-      { label: "Narrow",   width: 2, length: 1 },
-      { label: "Wide",     width: 4, length: 1 },
     ],
   },
   {

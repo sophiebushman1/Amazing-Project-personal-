@@ -4,64 +4,113 @@ const MIN_ROOM_FEET = 4;
 const MAX_ROOM_FEET = 60;
 const MIN_PIECE_FEET = 0.5;
 const MAX_PIECE_FEET = 30;
+const MIN_DEPTH_FEET = 1;
+const MAX_DEPTH_FEET = 6;
+const SNAP_FEET = 0.5;
 const CUSTOM = "custom";
+const SVG_NS = "http://www.w3.org/2000/svg";
 
 // each room keeps its own size and furniture
 const rooms = [];
 let nextRoomId = 1;
 let room = null;
 
-const selectedSizes = {};
-FURNITURE_CATALOG.forEach(function (item) {
-  selectedSizes[item.type] = { width: item.sizes[0].width, length: item.sizes[0].length };
-});
-
 // pieces in the current room. x, y are the top-left corner in feet
 let placedPieces = [];
 let nextPieceId = 1;
 let selectedId = null;
 
-const SNAP_FEET = 0.5;
+let units = "ft";
 
-const roomForm = document.getElementById("room-form");
-const widthInput = document.getElementById("room-width");
-const lengthInput = document.getElementById("room-length");
-const roomError = document.getElementById("room-error");
-const roomEl = document.getElementById("room");
-const roomLabel = document.getElementById("room-label");
-const roomTabs = document.getElementById("room-tabs");
-const selectionBar = document.getElementById("selection-bar");
-const selectionName = document.getElementById("selection-name");
-const selWidth = document.getElementById("sel-width");
-const selLength = document.getElementById("sel-length");
-const furnitureList = document.getElementById("furniture-list");
-const pieceCount = document.getElementById("piece-count");
-const clearRoomButton = document.getElementById("clear-room");
-const dragReadout = document.getElementById("drag-readout");
-const overlapWarning = document.getElementById("overlap-warning");
+// what's picked in the panel for each furniture type
+const choices = {};
+FURNITURE_CATALOG.forEach(function (item) {
+  const first = item.sizes[0];
+  choices[item.type] = {
+    sizeIndex: 0,
+    width: first.width,
+    length: first.length,
+    chaise: Boolean(first.chaise),
+    depthIndex: 0,
+    depth: item.depths ? item.depths[0] : 0,
+    round: false,
+  };
+});
 
 let drag = null;
-
 let panelDrag = null;
 
-function feetToPixels(feet) {
-  return feet * PIXELS_PER_FOOT;
+const roomEl = document.getElementById("room");
+const roomTabs = document.getElementById("room-tabs");
+const furnitureList = document.getElementById("furniture-list");
+const roomWidthInput = document.getElementById("room-width");
+const roomLengthInput = document.getElementById("room-length");
+const clearRoomButton = document.getElementById("clear-room");
+const selection = document.getElementById("selection");
+const selName = document.getElementById("sel-name");
+const selWidth = document.getElementById("sel-width");
+const selLength = document.getElementById("sel-length");
+const selDepthField = document.getElementById("sel-depth-field");
+const selDepth = document.getElementById("sel-depth");
+const selFlip = document.getElementById("sel-flip");
+const unitButtons = document.querySelectorAll(".unit-toggle button");
+
+// ----- units -----
+
+function toUnits(feet) {
+  return units === "in" ? Math.round(feet * 120) / 10 : Math.round(feet * 100) / 100;
 }
 
-function formatFeet(feet) {
-  return String(Math.round(feet * 100) / 100);
+function fromUnits(value) {
+  return units === "in" ? value / 12 : value;
+}
+
+// 6.75 -> 6′ 9″ in feet mode, 81″ in inches mode
+function formatLength(feet) {
+  const totalInches = Math.round(feet * 12);
+  if (units === "in") {
+    return totalInches + "″";
+  }
+  const ft = Math.floor(totalInches / 12);
+  const inches = totalInches % 12;
+  if (inches === 0) {
+    return ft + "′";
+  }
+  return ft > 0 ? ft + "′ " + inches + "″" : inches + "″";
 }
 
 function formatSize(width, length) {
-  return formatFeet(width) + " ft × " + formatFeet(length) + " ft";
+  return formatLength(width) + " × " + formatLength(length);
 }
 
-function renderRoom() {
-  roomEl.style.width = feetToPixels(room.widthFt) + "px";
-  roomEl.style.height = feetToPixels(room.lengthFt) + "px";
-  roomLabel.textContent = room.name + ": " + formatSize(room.widthFt, room.lengthFt);
-  saveLayout();
+function setInput(input, feet) {
+  input.step = units === "in" ? "1" : "0.25";
+  input.value = toUnits(feet);
+  input.classList.remove("invalid");
 }
+
+// returns feet, or null if the value is out of range (and marks it red)
+function readInput(input, min, max) {
+  const value = parseFloat(input.value);
+  const feet = fromUnits(value);
+  const valid = !Number.isNaN(value) && feet >= min - 0.001 && feet <= max + 0.001;
+  input.classList.toggle("invalid", !valid);
+  return valid ? feet : null;
+}
+
+function setUnits(newUnits) {
+  units = newUnits;
+  unitButtons.forEach(function (button) {
+    button.classList.toggle("active", button.dataset.units === units);
+  });
+  setInput(roomWidthInput, room.widthFt);
+  setInput(roomLengthInput, room.lengthFt);
+  renderFurnitureList();
+  renderPieces();
+  renderSelection();
+}
+
+// ----- shapes -----
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -69,6 +118,148 @@ function clamp(value, min, max) {
 
 function snap(feet) {
   return Math.round(feet / SNAP_FEET) * SNAP_FEET;
+}
+
+// width/length before rotation
+function baseSize(piece) {
+  return piece.rotation % 2 === 1
+    ? { w: piece.length, l: piece.width }
+    : { w: piece.width, l: piece.length };
+}
+
+// turns a list of rects 90° clockwise inside a w × h frame, `times` times
+function rotateRects(rects, w, h, times) {
+  for (let i = 0; i < times; i++) {
+    rects = rects.map(function (r) {
+      return { x: h - (r.y + r.h), y: r.x, w: r.h, h: r.w };
+    });
+    const old = w;
+    w = h;
+    h = old;
+  }
+  return rects;
+}
+
+// L couch outline: back along the top, chaise down the right side (or left if flipped)
+function lPoints(piece) {
+  const base = baseSize(piece);
+  const d = Math.min(piece.depth, base.w, base.l);
+  let points = [[0, 0], [base.w, 0], [base.w, base.l], [base.w - d, base.l], [base.w - d, d], [0, d]];
+  if (piece.flipped) {
+    points = points.map(function (p) {
+      return [base.w - p[0], p[1]];
+    });
+  }
+  let w = base.w;
+  let h = base.l;
+  for (let i = 0; i < piece.rotation; i++) {
+    points = points.map(function (p) {
+      return [h - p[1], p[0]];
+    });
+    const old = w;
+    w = h;
+    h = old;
+  }
+  return points;
+}
+
+// rectangles that cover the shape, relative to its top-left (used for overlaps and labels)
+function localRects(piece) {
+  if (piece.shape === "L") {
+    const base = baseSize(piece);
+    const d = Math.min(piece.depth, base.w, base.l);
+    let rects = [
+      { x: 0, y: 0, w: base.w, h: d },
+      { x: base.w - d, y: 0, w: d, h: base.l },
+    ];
+    if (piece.flipped) {
+      rects = rects.map(function (r) {
+        return { x: base.w - r.x - r.w, y: r.y, w: r.w, h: r.h };
+      });
+    }
+    return rotateRects(rects, base.w, base.l, piece.rotation);
+  }
+  if (piece.shape === "ellipse") {
+    const w = piece.width;
+    const l = piece.length;
+    return [
+      { x: w * 0.065, y: l * 0.25, w: w * 0.87, h: l * 0.5 },
+      { x: w * 0.25, y: l * 0.065, w: w * 0.5, h: l * 0.87 },
+    ];
+  }
+  return [{ x: 0, y: 0, w: piece.width, h: piece.length }];
+}
+
+function buildShapeSVG(piece, scale, withOverlay) {
+  const w = piece.width * scale;
+  const h = piece.length * scale;
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "piece-svg");
+  svg.setAttribute("width", w);
+  svg.setAttribute("height", h);
+  svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+  function shapeEl(className) {
+    let el;
+    if (piece.shape === "ellipse") {
+      el = document.createElementNS(SVG_NS, "ellipse");
+      el.setAttribute("cx", w / 2);
+      el.setAttribute("cy", h / 2);
+      el.setAttribute("rx", w / 2);
+      el.setAttribute("ry", h / 2);
+    } else if (piece.shape === "L") {
+      el = document.createElementNS(SVG_NS, "polygon");
+      el.setAttribute("points", lPoints(piece).map(function (p) {
+        return p[0] * scale + "," + p[1] * scale;
+      }).join(" "));
+    } else {
+      el = document.createElementNS(SVG_NS, "rect");
+      el.setAttribute("width", w);
+      el.setAttribute("height", h);
+      el.setAttribute("rx", Math.min(3, w / 4));
+    }
+    el.setAttribute("class", className);
+    return el;
+  }
+
+  const shape = shapeEl("shape");
+  shape.setAttribute("fill", piece.color);
+  svg.appendChild(shape);
+  if (withOverlay) {
+    svg.appendChild(shapeEl("shape-overlay"));
+  }
+  return svg;
+}
+
+// the footprint a panel choice turns into
+function choiceShape(item, choice) {
+  if (item.couch) {
+    if (choice.chaise) {
+      return {
+        shape: "L",
+        width: choice.width,
+        length: Math.max(choice.length, choice.depth + 0.5),
+        depth: choice.depth,
+      };
+    }
+    return { shape: "rect", width: choice.width, length: choice.depth, depth: choice.depth };
+  }
+  if (item.roundable && choice.round) {
+    return { shape: "ellipse", width: choice.width, length: choice.length, depth: 0 };
+  }
+  return { shape: "rect", width: choice.width, length: choice.length, depth: 0 };
+}
+
+// ----- room + pieces -----
+
+function feetToPixels(feet) {
+  return feet * PIXELS_PER_FOOT;
+}
+
+function renderRoom() {
+  roomEl.style.width = feetToPixels(room.widthFt) + "px";
+  roomEl.style.height = feetToPixels(room.lengthFt) + "px";
+  saveLayout();
 }
 
 function keepInsideRoom(piece) {
@@ -82,11 +273,15 @@ function spotTaken(x, y) {
   });
 }
 
-function addPiece(type, dropCenter) {
-  const item = FURNITURE_CATALOG.find(function (entry) {
+function findItem(type) {
+  return FURNITURE_CATALOG.find(function (entry) {
     return entry.type === type;
   });
-  const size = selectedSizes[type];
+}
+
+function addPiece(type, dropCenter) {
+  const item = findItem(type);
+  const footprint = choiceShape(item, choices[type]);
 
   const piece = {
     id: nextPieceId++,
@@ -94,15 +289,19 @@ function addPiece(type, dropCenter) {
     name: item.name,
     color: item.color,
     layer: item.layer || "furniture",
-    width: size.width,
-    length: size.length,
+    shape: footprint.shape,
+    width: footprint.width,
+    length: footprint.length,
+    depth: footprint.depth,
+    rotation: 0,
+    flipped: false,
     x: 0,
     y: 0,
   };
 
   const center = dropCenter || { x: room.widthFt / 2, y: room.lengthFt / 2 };
-  piece.x = snap(center.x - size.width / 2);
-  piece.y = snap(center.y - size.length / 2);
+  piece.x = snap(center.x - piece.width / 2);
+  piece.y = snap(center.y - piece.length / 2);
   keepInsideRoom(piece);
 
   // shift it a bit so repeated adds don't stack exactly
@@ -118,20 +317,29 @@ function addPiece(type, dropCenter) {
   selectPiece(piece.id);
 }
 
+function rectsOverlap(a, b) {
+  const e = 0.001;
+  return a.x < b.x + b.w - e && b.x < a.x + a.w - e && a.y < b.y + b.h - e && b.y < a.y + a.h - e;
+}
+
 // touching edges is fine, rugs don't count
 function piecesOverlap(a, b) {
   if (a.layer === "floor" || b.layer === "floor") {
     return false;
   }
-  return (
-    a.x < b.x + b.width &&
-    b.x < a.x + a.width &&
-    a.y < b.y + b.length &&
-    b.y < a.y + a.length
-  );
+  const aRects = localRects(a);
+  const bRects = localRects(b);
+  return aRects.some(function (ra) {
+    return bRects.some(function (rb) {
+      return rectsOverlap(
+        { x: a.x + ra.x, y: a.y + ra.y, w: ra.w, h: ra.h },
+        { x: b.x + rb.x, y: b.y + rb.y, w: rb.w, h: rb.h }
+      );
+    });
+  });
 }
 
-function findOverlaps() {
+function updateOverlaps() {
   const ids = new Set();
   for (let i = 0; i < placedPieces.length; i++) {
     for (let j = i + 1; j < placedPieces.length; j++) {
@@ -141,15 +349,9 @@ function findOverlaps() {
       }
     }
   }
-  return ids;
-}
-
-function updateOverlaps() {
-  const ids = findOverlaps();
   roomEl.querySelectorAll(".piece").forEach(function (el) {
     el.classList.toggle("overlap", ids.has(Number(el.dataset.id)));
   });
-  overlapWarning.textContent = ids.size > 0 ? ids.size + " pieces overlap" : "";
 }
 
 function renderPieces() {
@@ -171,47 +373,38 @@ function renderPieces() {
     el.style.top = feetToPixels(piece.y) + "px";
     el.style.width = feetToPixels(piece.width) + "px";
     el.style.height = feetToPixels(piece.length) + "px";
-    el.style.backgroundColor = piece.color;
-    el.title = piece.name + " — " + formatSize(piece.width, piece.length);
+    el.appendChild(buildShapeSVG(piece, PIXELS_PER_FOOT, true));
 
-    const smallSide = Math.min(feetToPixels(piece.width), feetToPixels(piece.length));
-    if (smallSide < 50) {
-      el.classList.add("piece-compact");
+    // label goes in the middle of the main part (the back of an L couch)
+    const anchor = localRects(piece)[0];
+    const label = document.createElement("div");
+    label.className = "piece-label";
+    label.style.left = feetToPixels(anchor.x + anchor.w / 2) + "px";
+    label.style.top = feetToPixels(anchor.y + anchor.h / 2) + "px";
+    label.style.maxWidth = feetToPixels(anchor.w) + "px";
+    if (Math.min(feetToPixels(anchor.w), feetToPixels(anchor.h)) < 50) {
+      label.classList.add("compact");
     }
 
     const name = document.createElement("span");
     name.className = "piece-name";
     name.textContent = piece.name;
-
     const size = document.createElement("span");
     size.className = "piece-size";
-    size.textContent = formatFeet(piece.width) + " × " + formatFeet(piece.length);
+    size.textContent = formatSize(piece.width, piece.length);
+    label.append(name, size);
 
-    el.append(name, size);
+    el.appendChild(label);
     roomEl.appendChild(el);
   });
 
-  const count = placedPieces.length;
-  pieceCount.textContent = count + (count === 1 ? " piece" : " pieces");
-  clearRoomButton.disabled = count === 0;
-  roomEl.classList.toggle("empty", count === 0);
+  clearRoomButton.disabled = placedPieces.length === 0;
+  roomEl.classList.toggle("empty", placedPieces.length === 0);
   updateOverlaps();
   saveLayout();
 }
 
-function pointerToFeet(event) {
-  const rect = roomEl.getBoundingClientRect();
-  return {
-    x: (event.clientX - rect.left) / PIXELS_PER_FOOT,
-    y: (event.clientY - rect.top) / PIXELS_PER_FOOT,
-  };
-}
-
-function updateDragReadout(piece) {
-  dragReadout.textContent =
-    piece.name + ": " + formatFeet(piece.x) + " ft from left, " +
-    formatFeet(piece.y) + " ft from top";
-}
+// ----- selected piece -----
 
 function getSelected() {
   return placedPieces.find(function (p) {
@@ -222,28 +415,39 @@ function getSelected() {
 function selectPiece(id) {
   selectedId = id;
   renderPieces();
-  renderSelectionBar();
+  renderSelection();
 }
 
-function renderSelectionBar() {
+function renderSelection() {
   const piece = getSelected();
-  selectionBar.hidden = !piece;
+  selection.hidden = !piece;
   if (!piece) {
     return;
   }
-  selectionName.textContent = piece.name;
-  selWidth.value = piece.width;
-  selLength.value = piece.length;
-  selWidth.classList.remove("invalid");
-  selLength.classList.remove("invalid");
+  selName.textContent = piece.name;
+  setInput(selWidth, piece.width);
+  setInput(selLength, piece.length);
+  const isL = piece.shape === "L";
+  selDepthField.hidden = !isL;
+  selFlip.hidden = !isL;
+  if (isL) {
+    setInput(selDepth, piece.depth);
+  }
 }
 
 function handleSelectedResize() {
   const piece = getSelected();
-  const width = readPieceFeet(selWidth);
-  const length = readPieceFeet(selLength);
+  const width = readInput(selWidth, MIN_PIECE_FEET, MAX_PIECE_FEET);
+  const length = readInput(selLength, MIN_PIECE_FEET, MAX_PIECE_FEET);
   if (!piece || width === null || length === null) {
     return;
+  }
+  if (piece.shape === "L") {
+    const depth = readInput(selDepth, MIN_DEPTH_FEET, MAX_DEPTH_FEET);
+    if (depth === null) {
+      return;
+    }
+    piece.depth = depth;
   }
   piece.width = width;
   piece.length = length;
@@ -262,11 +466,20 @@ function rotateSelected() {
   const oldWidth = piece.width;
   piece.width = piece.length;
   piece.length = oldWidth;
+  piece.rotation = (piece.rotation + 1) % 4;
   piece.x = snap(centerX - piece.width / 2);
   piece.y = snap(centerY - piece.length / 2);
   keepInsideRoom(piece);
   renderPieces();
-  renderSelectionBar();
+  renderSelection();
+}
+
+function flipSelected() {
+  const piece = getSelected();
+  if (piece && piece.shape === "L") {
+    piece.flipped = !piece.flipped;
+    renderPieces();
+  }
 }
 
 function duplicateSelected() {
@@ -295,31 +508,6 @@ function deleteSelected() {
   selectPiece(null);
 }
 
-function handleKeyDown(event) {
-  const typing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName);
-  if (typing || selectedId === null) {
-    return;
-  }
-  if (event.key === "Delete" || event.key === "Backspace") {
-    event.preventDefault();
-    deleteSelected();
-  } else if (event.key === "Escape") {
-    selectPiece(null);
-  } else if (event.key === "r" || event.key === "R") {
-    rotateSelected();
-  } else if (event.key.startsWith("Arrow")) {
-    event.preventDefault();
-    const step = event.shiftKey ? 1 : SNAP_FEET;
-    const moves = {
-      ArrowLeft: [-step, 0],
-      ArrowRight: [step, 0],
-      ArrowUp: [0, -step],
-      ArrowDown: [0, step],
-    };
-    nudgeSelected(moves[event.key][0], moves[event.key][1]);
-  }
-}
-
 function nudgeSelected(dx, dy) {
   const piece = getSelected();
   if (!piece) {
@@ -329,6 +517,41 @@ function nudgeSelected(dx, dy) {
   piece.y += dy;
   keepInsideRoom(piece);
   renderPieces();
+}
+
+function handleKeyDown(event) {
+  const typing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName);
+  if (typing || selectedId === null) {
+    return;
+  }
+  const step = event.shiftKey ? 1 : SNAP_FEET;
+  const moves = {
+    ArrowLeft: [-step, 0],
+    ArrowRight: [step, 0],
+    ArrowUp: [0, -step],
+    ArrowDown: [0, step],
+  };
+  if (event.key === "Delete" || event.key === "Backspace") {
+    event.preventDefault();
+    deleteSelected();
+  } else if (event.key === "Escape") {
+    selectPiece(null);
+  } else if (event.key === "r" || event.key === "R") {
+    rotateSelected();
+  } else if (moves[event.key]) {
+    event.preventDefault();
+    nudgeSelected(moves[event.key][0], moves[event.key][1]);
+  }
+}
+
+// ----- dragging pieces inside the room -----
+
+function pointerToFeet(event) {
+  const rect = roomEl.getBoundingClientRect();
+  return {
+    x: (event.clientX - rect.left) / PIXELS_PER_FOOT,
+    y: (event.clientY - rect.top) / PIXELS_PER_FOOT,
+  };
 }
 
 function handlePointerDown(event) {
@@ -346,7 +569,7 @@ function handlePointerDown(event) {
   });
   if (piece.id !== selectedId) {
     selectedId = piece.id;
-    renderSelectionBar();
+    renderSelection();
     roomEl.querySelectorAll(".piece.selected").forEach(function (other) {
       other.classList.remove("selected");
     });
@@ -363,8 +586,7 @@ function handlePointerDown(event) {
   };
 
   el.classList.add("dragging");
-  el.setPointerCapture(event.pointerId);
-  updateDragReadout(piece);
+  roomEl.setPointerCapture(event.pointerId);
   event.preventDefault();
 }
 
@@ -372,7 +594,6 @@ function handlePointerMove(event) {
   if (!drag) {
     return;
   }
-
   const pointer = pointerToFeet(event);
   const piece = drag.piece;
   piece.x = snap(pointer.x - drag.grabX);
@@ -381,7 +602,6 @@ function handlePointerMove(event) {
 
   drag.el.style.left = feetToPixels(piece.x) + "px";
   drag.el.style.top = feetToPixels(piece.y) + "px";
-  updateDragReadout(piece);
   updateOverlaps();
 }
 
@@ -391,9 +611,10 @@ function handlePointerUp() {
   }
   drag.el.classList.remove("dragging");
   drag = null;
-  dragReadout.textContent = "";
   saveLayout();
 }
+
+// ----- dragging new pieces from the panel -----
 
 function isOverRoom(event) {
   const rect = roomEl.getBoundingClientRect();
@@ -413,14 +634,14 @@ function startPanelDrag(item, event) {
   if (event.button !== 0) {
     return;
   }
-  const size = selectedSizes[item.type];
+  const footprint = choiceShape(item, choices[item.type]);
+  footprint.color = item.color;
+  footprint.rotation = 0;
+  footprint.flipped = false;
 
   const ghost = document.createElement("div");
-  ghost.className = "piece drag-ghost";
-  ghost.style.width = feetToPixels(size.width) + "px";
-  ghost.style.height = feetToPixels(size.length) + "px";
-  ghost.style.background = item.color;
-  ghost.textContent = item.name;
+  ghost.className = "drag-ghost";
+  ghost.appendChild(buildShapeSVG(footprint, PIXELS_PER_FOOT, false));
   document.body.appendChild(ghost);
 
   panelDrag = { item: item, ghost: ghost };
@@ -455,26 +676,12 @@ function clearRoom() {
   selectPiece(null);
 }
 
-function readFeet(input) {
-  const value = parseFloat(input.value);
-  const valid = !Number.isNaN(value) && value >= MIN_ROOM_FEET && value <= MAX_ROOM_FEET;
-  input.parentElement.classList.toggle("invalid", !valid);
-  return valid ? value : null;
-}
-
-function handleRoomSubmit(event) {
-  event.preventDefault();
-
-  const width = readFeet(widthInput);
-  const length = readFeet(lengthInput);
-
+function handleRoomInput() {
+  const width = readInput(roomWidthInput, MIN_ROOM_FEET, MAX_ROOM_FEET);
+  const length = readInput(roomLengthInput, MIN_ROOM_FEET, MAX_ROOM_FEET);
   if (width === null || length === null) {
-    roomError.textContent =
-      "Room sides must be between " + MIN_ROOM_FEET + " and " + MAX_ROOM_FEET + " ft.";
     return;
   }
-
-  roomError.textContent = "";
   room.widthFt = width;
   room.lengthFt = length;
   placedPieces.forEach(keepInsideRoom);
@@ -482,59 +689,47 @@ function handleRoomSubmit(event) {
   renderPieces();
 }
 
-function sizeSwatch(swatch, width, length) {
-  const MAX_PX = 36;
-  const scale = MAX_PX / Math.max(width, length);
-  swatch.style.width = Math.max(6, width * scale) + "px";
-  swatch.style.height = Math.max(6, length * scale) + "px";
-}
+// ----- furniture panel -----
 
-function setSelectedSize(type, width, length, row) {
-  selectedSizes[type] = { width: width, length: length };
-  row.querySelector(".furniture-size").textContent = formatSize(width, length);
-  sizeSwatch(row.querySelector(".furniture-swatch"), width, length);
-}
-
-function readPieceFeet(input) {
-  const value = parseFloat(input.value);
-  const valid = !Number.isNaN(value) && value >= MIN_PIECE_FEET && value <= MAX_PIECE_FEET;
-  input.classList.toggle("invalid", !valid);
-  return valid ? value : null;
-}
-
-function makeFeetInput(labelText, value) {
+function makeLengthField(labelText) {
   const label = document.createElement("label");
   label.className = "custom-field";
-  label.textContent = labelText;
-
+  label.textContent = labelText + " ";
   const input = document.createElement("input");
   input.type = "number";
-  input.min = MIN_PIECE_FEET;
-  input.max = MAX_PIECE_FEET;
-  input.step = "0.25";
-  input.value = value;
-
   const unit = document.createElement("span");
-  unit.textContent = "ft";
-
+  unit.textContent = units;
   label.append(input, unit);
   return { label: label, input: input };
 }
 
+function makeSelect(className, ariaLabel) {
+  const select = document.createElement("select");
+  select.className = className;
+  select.setAttribute("aria-label", ariaLabel);
+  return select;
+}
+
+function addOption(select, value, text) {
+  const option = document.createElement("option");
+  option.value = value;
+  option.textContent = text;
+  select.appendChild(option);
+}
+
 function buildFurnitureRow(item) {
+  const choice = choices[item.type];
+
   const li = document.createElement("li");
   li.className = "furniture-item";
   li.dataset.type = item.type;
 
   const header = document.createElement("div");
-  header.className = "furniture-header";
+  header.className = "furniture-header drag-handle";
+  header.title = "Drag into the room";
 
   const swatchBox = document.createElement("div");
   swatchBox.className = "swatch-box";
-  const swatch = document.createElement("div");
-  swatch.className = "furniture-swatch";
-  swatch.style.background = item.color;
-  swatchBox.appendChild(swatch);
 
   const info = document.createElement("div");
   info.className = "furniture-info";
@@ -555,62 +750,174 @@ function buildFurnitureRow(item) {
   });
 
   header.append(swatchBox, info, addButton);
-
-  header.classList.add("drag-handle");
-  header.title = "Drag into the room";
   header.addEventListener("pointerdown", function (event) {
-    if (event.target.closest("button")) {
-      return;
+    if (!event.target.closest("button")) {
+      startPanelDrag(item, event);
     }
-    startPanelDrag(item, event);
   });
 
-  const select = document.createElement("select");
-  select.className = "size-select";
-  select.setAttribute("aria-label", item.name + " size");
-  item.sizes.forEach(function (preset, index) {
-    const option = document.createElement("option");
-    option.value = index;
-    option.textContent = preset.label + " (" + formatFeet(preset.width) + " × " + formatFeet(preset.length) + ")";
-    select.appendChild(option);
-  });
-  const customOption = document.createElement("option");
-  customOption.value = CUSTOM;
-  customOption.textContent = "Custom…";
-  select.appendChild(customOption);
-
+  const sizeSelect = makeSelect("size-select", item.name + " size");
   const custom = document.createElement("div");
   custom.className = "custom-size";
-  custom.hidden = true;
-  const widthField = makeFeetInput("W", item.sizes[0].width);
-  const lengthField = makeFeetInput("L", item.sizes[0].length);
+  const widthField = makeLengthField("W");
+  const lengthField = makeLengthField("L");
   custom.append(widthField.label, lengthField.label);
+  li.append(header, sizeSelect, custom);
 
-  select.addEventListener("change", function () {
-    if (select.value === CUSTOM) {
-      custom.hidden = false;
-      widthField.input.value = selectedSizes[item.type].width;
-      lengthField.input.value = selectedSizes[item.type].length;
-      widthField.input.focus();
-    } else {
-      custom.hidden = true;
-      const preset = item.sizes[Number(select.value)];
-      setSelectedSize(item.type, preset.width, preset.length, li);
+  let chaiseBox = null;
+  let depthSelect = null;
+  let depthField = null;
+  if (item.couch) {
+    const options = document.createElement("div");
+    options.className = "row-options";
+    const chaiseLabel = document.createElement("label");
+    chaiseLabel.className = "check";
+    chaiseBox = document.createElement("input");
+    chaiseBox.type = "checkbox";
+    chaiseLabel.append(chaiseBox, " Chaise");
+    depthSelect = makeSelect("size-select depth-select", "Seat depth");
+    options.append(chaiseLabel, depthSelect);
+    depthField = makeLengthField("Depth");
+    depthField.label.classList.add("depth-field");
+    li.append(options, depthField.label);
+  }
+
+  let shapeButtons = null;
+  if (item.roundable) {
+    const toggle = document.createElement("div");
+    toggle.className = "segmented";
+    shapeButtons = ["Rectangle", "Round"].map(function (text, i) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = text;
+      button.addEventListener("click", function () {
+        choice.round = i === 1;
+        refresh();
+      });
+      toggle.appendChild(button);
+      return button;
+    });
+    li.appendChild(toggle);
+  }
+
+  function presetText(preset) {
+    if (item.couch && !choice.chaise) {
+      return formatLength(preset.width);
     }
-  });
+    return formatSize(preset.width, preset.length);
+  }
 
-  function handleCustomInput() {
-    const width = readPieceFeet(widthField.input);
-    const length = readPieceFeet(lengthField.input);
-    if (width !== null && length !== null) {
-      setSelectedSize(item.type, width, length, li);
+  function fillSizeOptions() {
+    sizeSelect.innerHTML = "";
+    item.sizes.forEach(function (preset, i) {
+      addOption(sizeSelect, i, preset.label + " (" + presetText(preset) + ")");
+    });
+    addOption(sizeSelect, CUSTOM, "Custom…");
+    sizeSelect.value = String(choice.sizeIndex);
+  }
+
+  function fillDepthOptions() {
+    depthSelect.innerHTML = "";
+    item.depths.forEach(function (depth, i) {
+      addOption(depthSelect, i, "Seat depth " + formatLength(depth));
+    });
+    addOption(depthSelect, CUSTOM, "Custom depth…");
+    depthSelect.value = String(choice.depthIndex);
+  }
+
+  function refresh() {
+    const footprint = choiceShape(item, choice);
+    size.textContent = formatSize(footprint.width, footprint.length);
+
+    footprint.color = item.color;
+    footprint.rotation = 0;
+    footprint.flipped = false;
+    swatchBox.innerHTML = "";
+    swatchBox.appendChild(buildShapeSVG(footprint, 36 / Math.max(footprint.width, footprint.length), false));
+
+    custom.hidden = choice.sizeIndex !== CUSTOM;
+    lengthField.label.hidden = Boolean(item.couch && !choice.chaise);
+    if (item.couch) {
+      depthField.label.hidden = choice.depthIndex !== CUSTOM;
+    }
+    if (shapeButtons) {
+      shapeButtons[0].classList.toggle("active", !choice.round);
+      shapeButtons[1].classList.toggle("active", choice.round);
     }
   }
-  widthField.input.addEventListener("input", handleCustomInput);
-  lengthField.input.addEventListener("input", handleCustomInput);
 
-  li.append(header, select, custom);
-  setSelectedSize(item.type, item.sizes[0].width, item.sizes[0].length, li);
+  sizeSelect.addEventListener("change", function () {
+    if (sizeSelect.value === CUSTOM) {
+      choice.sizeIndex = CUSTOM;
+      setInput(widthField.input, choice.width);
+      setInput(lengthField.input, choice.length);
+    } else {
+      const preset = item.sizes[Number(sizeSelect.value)];
+      choice.sizeIndex = Number(sizeSelect.value);
+      choice.width = preset.width;
+      choice.length = preset.length;
+      if (item.couch) {
+        choice.chaise = Boolean(preset.chaise);
+        chaiseBox.checked = choice.chaise;
+        fillSizeOptions();
+      }
+    }
+    refresh();
+  });
+
+  function handleCustomSize() {
+    const width = readInput(widthField.input, MIN_PIECE_FEET, MAX_PIECE_FEET);
+    const length = readInput(lengthField.input, MIN_PIECE_FEET, MAX_PIECE_FEET);
+    if (width !== null && (length !== null || lengthField.label.hidden)) {
+      choice.width = width;
+      if (length !== null) {
+        choice.length = length;
+      }
+      refresh();
+    }
+  }
+  widthField.input.addEventListener("input", handleCustomSize);
+  lengthField.input.addEventListener("input", handleCustomSize);
+
+  if (item.couch) {
+    chaiseBox.addEventListener("change", function () {
+      choice.chaise = chaiseBox.checked;
+      if (choice.chaise && choice.length < choice.depth + 2) {
+        choice.length = choice.depth + 2.5;
+        setInput(lengthField.input, choice.length);
+      }
+      fillSizeOptions();
+      refresh();
+    });
+
+    depthSelect.addEventListener("change", function () {
+      if (depthSelect.value === CUSTOM) {
+        choice.depthIndex = CUSTOM;
+        setInput(depthField.input, choice.depth);
+      } else {
+        choice.depthIndex = Number(depthSelect.value);
+        choice.depth = item.depths[choice.depthIndex];
+      }
+      refresh();
+    });
+
+    depthField.input.addEventListener("input", function () {
+      const depth = readInput(depthField.input, MIN_DEPTH_FEET, MAX_DEPTH_FEET);
+      if (depth !== null) {
+        choice.depth = depth;
+        refresh();
+      }
+    });
+
+    chaiseBox.checked = choice.chaise;
+    fillDepthOptions();
+    setInput(depthField.input, choice.depth);
+  }
+
+  fillSizeOptions();
+  setInput(widthField.input, choice.width);
+  setInput(lengthField.input, choice.length);
+  refresh();
   return li;
 }
 
@@ -620,6 +927,8 @@ function renderFurnitureList() {
     furnitureList.appendChild(buildFurnitureRow(item));
   });
 }
+
+// ----- rooms -----
 
 function createRoom(name) {
   const newRoom = {
@@ -639,14 +948,11 @@ function switchRoom(id) {
   });
   placedPieces = room.pieces;
   selectedId = null;
-  widthInput.value = room.widthFt;
-  lengthInput.value = room.lengthFt;
-  widthInput.parentElement.classList.remove("invalid");
-  lengthInput.parentElement.classList.remove("invalid");
-  roomError.textContent = "";
+  setInput(roomWidthInput, room.widthFt);
+  setInput(roomLengthInput, room.lengthFt);
   renderRoom();
   renderPieces();
-  renderSelectionBar();
+  renderSelection();
   renderTabs();
 }
 
@@ -695,7 +1001,6 @@ function startRename(tab, target) {
       target.name = name;
     }
     renderTabs();
-    renderRoom();
   }
   input.addEventListener("keydown", function (event) {
     if (event.key === "Enter") {
@@ -757,8 +1062,10 @@ function renderTabs() {
   saveLayout();
 }
 
+// ----- saving -----
+
 function currentLayout() {
-  return { rooms: rooms, currentRoomId: room ? room.id : null };
+  return { rooms: rooms, currentRoomId: room ? room.id : null, units: units };
 }
 
 function saveLayout() {
@@ -792,47 +1099,30 @@ function applyLayout(layout) {
   nextRoomId = rooms.length + 1;
   nextPieceId = maxPieceId + 1;
 
-  const current = Math.min(Math.max(Number(layout.currentRoomIndex) || 0, 0), rooms.length - 1);
+  const current = clamp(Number(layout.currentRoomIndex) || 0, 0, rooms.length - 1);
   switchRoom(rooms[current].id);
-}
-
-function exportLayout() {
-  const layout = currentLayout();
-  layout.currentRoomIndex = rooms.indexOf(room);
-  downloadJSON(layout, "room-layout.json");
-}
-
-function importLayout(event) {
-  const file = event.target.files[0];
-  event.target.value = "";
-  if (!file) {
-    return;
+  if (layout.units && layout.units !== units) {
+    setUnits(layout.units);
   }
-  const reader = new FileReader();
-  reader.onload = function () {
-    let layout = null;
-    try {
-      layout = cleanLayout(JSON.parse(reader.result));
-    } catch (error) {
-      layout = null;
-    }
-    if (!layout) {
-      alert("That file isn't a room layout.");
-      return;
-    }
-    layout.currentRoomIndex = 0;
-    applyLayout(layout);
-  };
-  reader.readAsText(file);
 }
 
-roomForm.addEventListener("submit", handleRoomSubmit);
+// ----- start -----
+
+roomWidthInput.addEventListener("input", handleRoomInput);
+roomLengthInput.addEventListener("input", handleRoomInput);
 clearRoomButton.addEventListener("click", clearRoom);
 selWidth.addEventListener("input", handleSelectedResize);
 selLength.addEventListener("input", handleSelectedResize);
+selDepth.addEventListener("input", handleSelectedResize);
 document.getElementById("sel-rotate").addEventListener("click", rotateSelected);
+selFlip.addEventListener("click", flipSelected);
 document.getElementById("sel-duplicate").addEventListener("click", duplicateSelected);
 document.getElementById("sel-delete").addEventListener("click", deleteSelected);
+unitButtons.forEach(function (button) {
+  button.addEventListener("click", function () {
+    setUnits(button.dataset.units);
+  });
+});
 document.addEventListener("keydown", handleKeyDown);
 roomEl.addEventListener("pointerdown", handlePointerDown);
 roomEl.addEventListener("pointermove", handlePointerMove);
@@ -841,13 +1131,9 @@ roomEl.addEventListener("pointercancel", handlePointerUp);
 document.addEventListener("pointermove", handlePanelDragMove);
 document.addEventListener("pointerup", handlePanelDragEnd);
 document.addEventListener("pointercancel", handlePanelDragEnd);
-document.getElementById("export-layout").addEventListener("click", exportLayout);
-document.getElementById("import-layout").addEventListener("click", function () {
-  document.getElementById("import-file").click();
-});
-document.getElementById("import-file").addEventListener("change", importLayout);
 
 renderFurnitureList();
+unitButtons[0].classList.add("active");
 
 const saved = loadFromBrowser();
 if (saved) {

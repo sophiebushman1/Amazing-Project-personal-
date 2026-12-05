@@ -16,14 +16,15 @@ I'm always guessing whether furniture will fit before I buy it or move it. This 
 
 ## Features
 
-- Room size in feet, drawn to scale (1 square = 1 ft)
-- Furniture with preset sizes or a custom width and length
+- Room size in feet or inches, drawn to scale (1 square = 1 ft), updates as you type
+- Preset sizes for each piece, or a custom width and length
+- Couches with an optional chaise (drawn as an L) and a choice of seat depth
+- Rectangle or round tables (equal sides make a circle, otherwise an oval)
 - Add pieces with a button or drag them in from the side panel
-- Drag pieces around the room, snapping to half feet and staying inside the walls
-- Click a piece to resize, rotate, duplicate or delete it (arrow keys nudge it, Shift+arrow moves 1 ft, R rotates, Delete removes, Esc deselects)
-- Overlapping pieces turn red so you can see what doesn't fit (rugs are ignored)
-- Multiple rooms as tabs, each with its own size and furniture (double-click a tab to rename it)
-- Saves automatically in your browser, plus Export/Import to a JSON file
+- Drag, resize, rotate, flip, copy or delete pieces
+- Overlapping pieces turn red (rugs are ignored)
+- Multiple rooms as tabs (double-click a tab to rename it)
+- Saves automatically in your browser
 
 ## Running it
 
@@ -38,7 +39,7 @@ Built with HTML, CSS and plain JavaScript, using Vite for the dev server.
 
 ## Time
 
-See [TIME_LOG.md](./TIME_LOG.md). Total so far: 18 hours.
+See [TIME_LOG.md](./TIME_LOG.md). Total so far: 20 hours.
 
 ## About me
 
